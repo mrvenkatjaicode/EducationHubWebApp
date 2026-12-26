@@ -9,12 +9,12 @@ import 'package:education_hub_web_app/features/principal/presentation/pages/stud
 import 'package:education_hub_web_app/features/principal/presentation/pages/teacher_details_page.dart';
 import 'package:education_hub_web_app/features/principal/presentation/pages/teachers_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/add_principal_page.dart';
-import 'package:education_hub_web_app/features/super_admin/presentation/pages/add_school_page.dart';
+import 'package:education_hub_web_app/features/super_admin/add_school/presentation/pages/add_school_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/add_subscription_plan_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/edit_school_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/payments_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/school_details_page.dart';
-import 'package:education_hub_web_app/features/super_admin/presentation/pages/schools_page.dart';
+import 'package:education_hub_web_app/features/super_admin/school_dashboard/presentation/pages/schools_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/staff_access_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/subscription_plans_page.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/subscriptions_page.dart';

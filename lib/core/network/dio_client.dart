@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:education_hub_web_app/core/constants/api_constants.dart';
-
+import 'package:education_hub_web_app/core/constants/app_constants.dart';
 
 class DioClient {
   late final Dio dio;
@@ -15,6 +15,18 @@ class DioClient {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+        },
+      ),
+    );
+
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          if (AppConstants.token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer ${AppConstants.token}';
+          }
+
+          handler.next(options);
         },
       ),
     );

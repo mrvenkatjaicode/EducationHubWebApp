@@ -1,8 +1,15 @@
+import 'package:education_hub_web_app/core/constants/app_constants.dart';
+import 'package:education_hub_web_app/core/di/injection.dart';
 import 'package:education_hub_web_app/features/super_admin/presentation/pages/widgets/school_status_badge.dart';
+import 'package:education_hub_web_app/features/super_admin/school_dashboard/data/model/school_list_response_model.dart';
+import 'package:education_hub_web_app/features/super_admin/school_dashboard/presentation/bloc/school_page_bloc.dart';
+import 'package:education_hub_web_app/features/super_admin/school_dashboard/presentation/bloc/school_page_event.dart';
+import 'package:education_hub_web_app/features/super_admin/school_dashboard/presentation/bloc/school_page_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../../core/theme/app_theme.dart';
 
 class School {
   final String name;
@@ -34,60 +41,61 @@ class _SchoolsPageState extends State<SchoolsPage> {
 
   String selectedStatus = 'All';
 
-  final List<School> schools = const [
-    School(
-      name: 'Green Valley Matric School',
-      code: 'SCH-1001',
-      location: 'Chennai',
-      contact: '+91 98765 43210',
-      plan: 'Premium',
-      status: 'Active',
-    ),
-    School(
-      name: 'Bright Future Academy',
-      code: 'SCH-1002',
-      location: 'Coimbatore',
-      contact: '+91 98765 12345',
-      plan: 'Standard',
-      status: 'Active',
-    ),
-    School(
-      name: 'Sunrise International School',
-      code: 'SCH-1003',
-      location: 'Madurai',
-      contact: '+91 98765 67890',
-      plan: 'Basic',
-      status: 'Pending',
-    ),
-    School(
-      name: 'Little Stars Public School',
-      code: 'SCH-1004',
-      location: 'Puducherry',
-      contact: '+91 98765 98765',
-      plan: 'Premium',
-      status: 'Suspended',
-    ),
-    School(
-      name: 'Oakwood Higher Secondary School',
-      code: 'SCH-1005',
-      location: 'Salem',
-      contact: '+91 98765 45678',
-      plan: 'Standard',
-      status: 'Active',
-    ),
-  ];
+  List<SchoolListResponse> schoolList = [];
 
-  List<School> get filteredSchools {
+  // final List<School> schools = const [
+  //   School(
+  //     name: 'Green Valley Matric School',
+  //     code: 'SCH-1001',
+  //     location: 'Chennai',
+  //     contact: '+91 98765 43210',
+  //     plan: 'Premium',
+  //     status: 'Active',
+  //   ),
+  //   School(
+  //     name: 'Bright Future Academy',
+  //     code: 'SCH-1002',
+  //     location: 'Coimbatore',
+  //     contact: '+91 98765 12345',
+  //     plan: 'Standard',
+  //     status: 'Active',
+  //   ),
+  //   School(
+  //     name: 'Sunrise International School',
+  //     code: 'SCH-1003',
+  //     location: 'Madurai',
+  //     contact: '+91 98765 67890',
+  //     plan: 'Basic',
+  //     status: 'Pending',
+  //   ),
+  //   School(
+  //     name: 'Little Stars Public School',
+  //     code: 'SCH-1004',
+  //     location: 'Puducherry',
+  //     contact: '+91 98765 98765',
+  //     plan: 'Premium',
+  //     status: 'Suspended',
+  //   ),
+  //   School(
+  //     name: 'Oakwood Higher Secondary School',
+  //     code: 'SCH-1005',
+  //     location: 'Salem',
+  //     contact: '+91 98765 45678',
+  //     plan: 'Standard',
+  //     status: 'Active',
+  //   ),
+  // ];
+
+  List<SchoolListResponse> get filteredSchools {
     final query = searchController.text.trim().toLowerCase();
 
-    return schools.where((school) {
+    return schoolList.where((school) {
       final matchesSearch =
           school.name.toLowerCase().contains(query) ||
-          school.code.toLowerCase().contains(query) ||
-          school.location.toLowerCase().contains(query);
+          school.schoolCode.toLowerCase().contains(query) ||
+          school.address.toLowerCase().contains(query);
 
-      final matchesStatus =
-          selectedStatus == 'All' || school.status == selectedStatus;
+      final matchesStatus = selectedStatus == 'All' || school.isActive;
 
       return matchesSearch && matchesStatus;
     }).toList();
@@ -101,17 +109,44 @@ class _SchoolsPageState extends State<SchoolsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-          const SizedBox(height: 24),
-          _buildSummary(),
-          const SizedBox(height: 24),
-          _buildSchoolTable(),
-        ],
+    return BlocProvider(
+      create: (context) => Injection.getSchoolPageBloc(),
+      child: BlocConsumer<SchoolPageBloc, SchoolPageState>(
+        listener: (context, state) {
+          if (state is TokenSuccess) {
+            AppConstants.token = state.token ?? '';
+            context.read<SchoolPageBloc>().add(
+              GetSchoolListEvent(AppConstants.token),
+            );
+          }
+          if (state is SchoolPageErrorState) {
+            debugPrint('Error: ${state.message}');
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
+          }
+          if (state is SchoolPageSuccess) {
+            schoolList = state.schoolList;
+          }
+        },
+        builder: (context, state) {
+          if (state is SchoolPageInitial) {
+            context.read<SchoolPageBloc>().add(GetTokenEvent());
+          }
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 24),
+                _buildSummary(),
+                const SizedBox(height: 24),
+                _buildSchoolTable(),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -252,7 +287,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
                 width: 280,
                 child: TextField(
                   controller: searchController,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (value) {},
                   decoration: InputDecoration(
                     hintText: 'Search schools...',
                     prefixIcon: const Icon(Icons.search, size: 20),
@@ -269,7 +304,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
               SizedBox(
                 width: 170,
                 child: DropdownButtonFormField<String>(
-                  value: selectedStatus,
+                  initialValue: selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     contentPadding: const EdgeInsets.symmetric(
@@ -307,7 +342,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
                 DataColumn(label: Text('School')),
                 DataColumn(label: Text('Location')),
                 DataColumn(label: Text('Contact')),
-                DataColumn(label: Text('Plan')),
+                DataColumn(label: Text('School Type')),
                 DataColumn(label: Text('Status')),
                 DataColumn(label: Text('Actions')),
               ],
@@ -330,7 +365,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
                               ),
                             ),
                             Text(
-                              school.code,
+                              school.schoolCode,
                               style: const TextStyle(
                                 fontSize: 10,
                                 color: Colors.blueGrey,
@@ -340,18 +375,24 @@ class _SchoolsPageState extends State<SchoolsPage> {
                         ),
                       ),
                     ),
-                    DataCell(Text(school.location)),
-                    DataCell(Text(school.contact)),
-                    DataCell(Text(school.plan)),
-                    DataCell(SchoolStatusBadge(status: school.status)),
+                    DataCell(Text(school.address)),
+                    DataCell(Text(school.phone)),
+                    DataCell(Text(school.schoolType)),
+                    DataCell(
+                      SchoolStatusBadge(
+                        status: school.isActive ? 'Active' : 'Inactive',
+                      ),
+                    ),
                     DataCell(
                       PopupMenuButton<String>(
                         onSelected: (value) {
                           if (value == 'view') {
-                            context.go('/super-admin/schools/${school.code}');
+                            context.go(
+                              '/super-admin/schools/${school.schoolCode}',
+                            );
                           } else if (value == 'edit') {
                             context.go(
-                              '/super-admin/schools/${school.code}/edit',
+                              '/super-admin/schools/${school.schoolCode}/edit',
                             );
                           }
                         },
@@ -379,7 +420,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
             ),
           const SizedBox(height: 12),
           Text(
-            'Showing ${result.length} of ${schools.length} demo schools',
+            'Showing ${result.length} of ${schoolList.length} demo schools',
             style: const TextStyle(color: Colors.blueGrey, fontSize: 11),
           ),
         ],
